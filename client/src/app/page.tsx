@@ -59,12 +59,13 @@ interface ChatMessage {
 }
 
 let socket: Socket | null = null;
-const BACKEND_URL = 'http://localhost:5001';
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001';
 
 export default function ColabWorkspaceApp() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authStep, setAuthStep] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   // Sign-In / Sign-Up Form State
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
@@ -187,7 +188,10 @@ export default function ColabWorkspaceApp() {
   // 2. Real-Time Socket.io Connection
   useEffect(() => {
     if (profile && authStep === 0) {
-      socket = io(BACKEND_URL, { autoConnect: true });
+      socket = io(BACKEND_URL, {
+        autoConnect: true,
+        transports: ['websocket', 'polling'],
+      });
 
       socket.on('projects_updated', (updatedProjects: Project[]) => {
         setProjects(updatedProjects);
@@ -353,7 +357,7 @@ export default function ColabWorkspaceApp() {
         assignedProjectTitle = result.project.name;
         setCurrentProjectId(result.project.id);
       } catch {
-        setAuthError('Could not connect to backend server. Make sure server is running on port 5001.');
+        setAuthError('Could not connect to backend server. Make sure the backend service is active.');
         return;
       }
     } else if (selectedMode === 'group' && selectedGroupPosition === 'leader') {
@@ -770,24 +774,43 @@ export default function ColabWorkspaceApp() {
     <main className="min-h-screen bg-[#090a0f] text-zinc-100 flex font-sans selection:bg-indigo-500 selection:text-white">
       {/* Interior Dashboard */}
       {profile && authStep === 0 && (
-        <div className="flex w-full min-h-screen">
+        <div className="flex w-full min-h-screen relative">
+          {/* Mobile Overlay */}
+          {isMobileMenuOpen && (
+            <div 
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm z-30 md:hidden"
+            />
+          )}
+
           {/* Sidebar */}
-          <aside className="w-64 border-r border-zinc-800/80 bg-[#0d0e15] p-5 flex flex-col justify-between hidden md:flex">
+          <aside className={`fixed md:static inset-y-0 left-0 z-40 w-64 border-r border-zinc-800/80 bg-[#0d0e15] p-5 flex flex-col justify-between transition-transform duration-300 ease-in-out ${
+            isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+          }`}>
             <div className="space-y-6">
-              <div className="flex items-center gap-3 px-2">
-                <div className="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-600/30">
-                  CS
+              <div className="flex items-center justify-between px-2">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-600/30">
+                    CS
+                  </div>
+                  <div>
+                    <h1 className="font-bold text-base text-white tracking-tight leading-none">ColabSpace</h1>
+                    <span className="text-[10px] text-zinc-500 font-medium">Workspace Engine</span>
+                  </div>
                 </div>
-                <div>
-                  <h1 className="font-bold text-base text-white tracking-tight leading-none">ColabSpace</h1>
-                  <span className="text-[10px] text-zinc-500 font-medium">Workspace Engine</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="md:hidden text-zinc-400 hover:text-white p-1 text-sm font-bold"
+                >
+                  ✕
+                </button>
               </div>
 
               <nav className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('tasks')}
+                  onClick={() => { setActiveTab('tasks'); setIsMobileMenuOpen(false); }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     activeTab === 'tasks' ? 'bg-zinc-800 text-white shadow-inner' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                   }`}
@@ -802,7 +825,7 @@ export default function ColabWorkspaceApp() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('submissions')}
+                  onClick={() => { setActiveTab('submissions'); setIsMobileMenuOpen(false); }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     activeTab === 'submissions' ? 'bg-zinc-800 text-white shadow-inner' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                   }`}
@@ -817,7 +840,7 @@ export default function ColabWorkspaceApp() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('projects')}
+                  onClick={() => { setActiveTab('projects'); setIsMobileMenuOpen(false); }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     activeTab === 'projects' ? 'bg-zinc-800 text-white shadow-inner' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                   }`}
@@ -832,7 +855,7 @@ export default function ColabWorkspaceApp() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('network')}
+                  onClick={() => { setActiveTab('network'); setIsMobileMenuOpen(false); }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     activeTab === 'network' ? 'bg-zinc-800 text-white shadow-inner' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                   }`}
@@ -847,7 +870,7 @@ export default function ColabWorkspaceApp() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('overview')}
+                  onClick={() => { setActiveTab('overview'); setIsMobileMenuOpen(false); }}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     activeTab === 'overview' ? 'bg-zinc-800 text-white shadow-inner' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                   }`}
@@ -887,32 +910,42 @@ export default function ColabWorkspaceApp() {
           {/* Main Work Area */}
           <div className="flex-1 flex flex-col bg-[#090a0f] overflow-y-auto">
             {/* Workspace Bar */}
-            <header className="h-16 border-b border-zinc-800/80 px-8 flex items-center justify-between bg-[#0d0e15]/60 backdrop-blur-md sticky top-0 z-10">
-              <div className="flex items-center gap-4">
-                <span className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">Workspace:</span>
+            <header className="h-16 border-b border-zinc-800/80 px-4 md:px-8 flex items-center justify-between bg-[#0d0e15]/60 backdrop-blur-md sticky top-0 z-10">
+              <div className="flex items-center gap-3 md:gap-4">
+                {/* Mobile Menu Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  className="md:hidden p-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white"
+                  aria-label="Open menu"
+                >
+                  ☰
+                </button>
+
+                <span className="text-xs text-zinc-500 uppercase tracking-wider font-semibold hidden sm:inline">Workspace:</span>
                 <select
                   value={currentProjectId}
                   onChange={(e) => setCurrentProjectId(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"
+                  className="px-2.5 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500 max-w-[140px] sm:max-w-none truncate"
                 >
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
 
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-zinc-800/80 border border-zinc-700">
-                  <span className="text-[10px] text-zinc-400 font-medium">Invite Code:</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1 rounded-xl bg-zinc-800/80 border border-zinc-700">
+                  <span className="text-[10px] text-zinc-400 font-medium hidden sm:inline">Invite Code:</span>
                   <span className="text-xs font-mono font-bold text-indigo-400 tracking-wider">
                     {currentProject?.shareCode || 'WS-1001'}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setIsReportModalOpen(true)}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors"
+                  className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors"
                 >
                   <span>📄</span> Executive Report
                 </button>
@@ -922,16 +955,16 @@ export default function ColabWorkspaceApp() {
                     <button
                       type="button"
                       onClick={() => setIsAiModalOpen(true)}
-                      className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-md shadow-purple-600/20 transition-all"
+                      className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-md shadow-purple-600/20 transition-all"
                     >
-                      <span>✨</span> AI Milestone Breakdown
+                      <span>✨</span> AI Breakdown
                     </button>
                     <button
                       type="button"
                       onClick={() => openTaskModal('todo')}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors shadow-md shadow-indigo-600/20"
+                      className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors shadow-md shadow-indigo-600/20"
                     >
-                      <span>+</span> Add Task
+                      <span>+</span> <span className="hidden sm:inline">Add Task</span><span className="sm:hidden">Task</span>
                     </button>
                   </div>
                 )}
@@ -939,21 +972,21 @@ export default function ColabWorkspaceApp() {
                   <button
                     type="button"
                     onClick={() => setIsSubmissionModalOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors shadow-md shadow-emerald-600/20"
+                    className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors shadow-md shadow-emerald-600/20"
                   >
-                    <span>+</span> Submit Deliverable
+                    <span>+</span> <span className="hidden sm:inline">Submit Deliverable</span><span className="sm:hidden">Submit</span>
                   </button>
                 )}
               </div>
             </header>
 
-            <div className="p-8 max-w-7xl w-full mx-auto space-y-6">
+            <div className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
               {/* TAB 1: TASK BOARD */}
               {activeTab === 'tasks' && (
                 <div className="space-y-6">
                   {/* Filters & CSV Export */}
                   <div className="p-4 rounded-2xl bg-zinc-900/40 border border-zinc-800/80 flex flex-wrap gap-4 items-center justify-between">
-                    <div className="flex-1 min-w-[240px]">
+                    <div className="flex-1 min-w-[200px]">
                       <input
                         type="text"
                         placeholder="🔍 Search tasks, tags, or assignees..."
@@ -963,7 +996,7 @@ export default function ColabWorkspaceApp() {
                       />
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                       <select
                         value={selectedAssigneeFilter}
                         onChange={(e) => setSelectedAssigneeFilter(e.target.value)}
@@ -992,7 +1025,7 @@ export default function ColabWorkspaceApp() {
                         className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-indigo-300 border border-zinc-700 flex items-center gap-1.5"
                         title="Download CSV task dump"
                       >
-                        <span>📥</span> Export CSV
+                        <span>📥</span> <span className="hidden sm:inline">Export CSV</span>
                       </button>
 
                       {(searchQuery || selectedPriorityFilter !== 'all' || selectedAssigneeFilter !== 'all') && (
@@ -1005,7 +1038,7 @@ export default function ColabWorkspaceApp() {
                           }}
                           className="text-xs text-indigo-400 hover:text-indigo-300 px-2 py-1 underline font-medium"
                         >
-                          Clear Filters
+                          Clear
                         </button>
                       )}
                     </div>
@@ -1017,7 +1050,7 @@ export default function ColabWorkspaceApp() {
                     <div
                       onDragOver={onDragOver}
                       onDrop={(e) => onDrop(e, 'todo')}
-                      className="p-4 rounded-2xl bg-zinc-900/40 border border-zinc-800/80 min-h-[480px] flex flex-col justify-between"
+                      className="p-4 rounded-2xl bg-zinc-900/40 border border-zinc-800/80 min-h-[420px] md:min-h-[480px] flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-center justify-between mb-4 px-1">
@@ -1089,7 +1122,7 @@ export default function ColabWorkspaceApp() {
                     <div
                       onDragOver={onDragOver}
                       onDrop={(e) => onDrop(e, 'in_progress')}
-                      className="p-4 rounded-2xl bg-zinc-900/40 border border-indigo-500/20 min-h-[480px] flex flex-col justify-between"
+                      className="p-4 rounded-2xl bg-zinc-900/40 border border-indigo-500/20 min-h-[420px] md:min-h-[480px] flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-center justify-between mb-4 px-1">
@@ -1161,7 +1194,7 @@ export default function ColabWorkspaceApp() {
                     <div
                       onDragOver={onDragOver}
                       onDrop={(e) => onDrop(e, 'completed')}
-                      className="p-4 rounded-2xl bg-zinc-900/40 border border-emerald-500/20 min-h-[480px] flex flex-col justify-between"
+                      className="p-4 rounded-2xl bg-zinc-900/40 border border-emerald-500/20 min-h-[420px] md:min-h-[480px] flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-center justify-between mb-4 px-1">
@@ -2171,7 +2204,7 @@ export default function ColabWorkspaceApp() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 text-xs bg-black/40 p-4 rounded-xl border border-zinc-800">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-black/40 p-4 rounded-xl border border-zinc-800">
               <div>
                 <span className="text-zinc-500 font-semibold block">Leader:</span>
                 <span className="text-zinc-200">{currentProject?.leaderEmail || 'Leader'}</span>
@@ -2188,7 +2221,7 @@ export default function ColabWorkspaceApp() {
 
             <div className="space-y-2">
               <h4 className="text-sm font-bold text-zinc-200">Tasks Breakdown ({tasks.length})</h4>
-              <div className="border border-zinc-800 rounded-xl overflow-hidden text-xs">
+              <div className="border border-zinc-800 rounded-xl overflow-hidden text-xs overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="bg-zinc-800/60 text-zinc-400 border-b border-zinc-800">
                     <tr>

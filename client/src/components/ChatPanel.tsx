@@ -17,7 +17,10 @@ export default function ChatPanel({ userEmail, userRole }: { userEmail: string; 
   const [inputMsg, setInputMsg] = useState('');
 
   useEffect(() => {
-    socket = io('http://localhost:5000');
+    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001';
+    socket = io(BACKEND_URL, {
+      transports: ['websocket', 'polling'],
+    });
 
     socket.on('chat_message', (data: Message) => {
       setMessages((prev) => [...prev, data]);
