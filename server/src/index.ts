@@ -333,7 +333,7 @@ app.get('/api/messages', async (_req: Request, res: Response) => {
   }
 });
 
-const PORT = 5001;
-server.listen(PORT, () => {
-  console.log(`Backend server running on http://localhost:${PORT}`);
+const PORT = Number(process.env.PORT) || 5001;
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Backend server running on port ${PORT}`);
 });
